@@ -1,0 +1,53 @@
+name: Generate PostgreSQL .backup
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-backup:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready -U postgres
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Wait for Postgres ready
+        run: |
+          for i in {1..30}; do
+            pg_isready -h localhost -p 5432 -U postgres && break || sleep 2
+          done
+
+      - name: Run SQL import
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -f Postgres/student_retention_analysis/education_retention.backup.sql
+
+      - name: Dump custom-format backup
+        env:
+          PGPASSWORD: postgres
+        run: |
+          pg_dump -h localhost -U postgres -Fc -d postgres -f education_retention.custom.backup
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: education_retention-backup
+          path: education_retention.custom.backup

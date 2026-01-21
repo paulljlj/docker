@@ -1,0 +1,7 @@
+[project]
+name = "auto-trace-log-repo"
+version = "0.1.0"
+description = "Tiny CLI app for MCPMark GitHub tasks"
+requires-python = ">=3.10"
+
+
